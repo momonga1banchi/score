@@ -1,0 +1,272 @@
+{
+  "name": "feature-loop",
+  "description": "1スライスの実装ループ: 実装設計(design tier) → テスト先行(design tier) → 実装(impl tier) → 多観点レビュー(design tier) → 修正ループ(impl tier) → 最終検証 → 人間ゲート。tierはモデル混成(docs/04-model-mixing.md)の推奨割り当てで、編集可能なただのラベル。",
+  "initial_step": "design",
+  "loop_monitors": [
+    {
+      "cycle": [
+        "review",
+        "fix"
+      ],
+      "max_cycles": 3,
+      "persist_threshold": 2,
+      "escalate_to": "escalation_summary",
+      "reset_on": "approve"
+    }
+  ],
+  "steps": [
+    {
+      "name": "design",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "architect",
+      "knowledge": [
+        "greenfield-harness"
+      ],
+      "instruction": "design-slice",
+      "policies": [
+        "scope"
+      ],
+      "output_contract": "design-plan",
+      "context": [
+        "brief",
+        "spec",
+        "standards",
+        "open_findings"
+      ],
+      "rules": [
+        {
+          "id": "design_ready",
+          "when": "実装設計書(モジュール分割・IF・データの流れ・エラー方針・実装手順)を書いた",
+          "next": "write_tests"
+        },
+        {
+          "id": "blocked",
+          "when": "仕様の矛盾・不足で設計できない(質問をレポートに)",
+          "next": "ABORT"
+        }
+      ]
+    },
+    {
+      "name": "write_tests",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "coder",
+      "knowledge": [
+        "sensor-gates"
+      ],
+      "instruction": "write-tests-first",
+      "policies": [
+        "testing",
+        "scope"
+      ],
+      "output_contract": "test-report",
+      "context": [
+        "spec",
+        "design",
+        "standards",
+        "gates"
+      ],
+      "rules": [
+        {
+          "id": "tests_red_ready",
+          "when": "受け入れ条件を固定するテストを書き、未実装ゆえに赤であることを確認した",
+          "next": "implement",
+          "gates": "test_red"
+        },
+        {
+          "id": "blocked",
+          "when": "仕様の矛盾等でテストが書けない(理由をレポートに)",
+          "next": "ABORT"
+        }
+      ]
+    },
+    {
+      "name": "implement",
+      "kind": "agent",
+      "tier": "impl",
+      "persona": "coder",
+      "knowledge": [
+        "sensor-gates"
+      ],
+      "instruction": "implement-after-tests",
+      "policies": [
+        "coding",
+        "secure-coding",
+        "design-fidelity",
+        "scope"
+      ],
+      "output_contract": "impl-report",
+      "context": [
+        "spec",
+        "design",
+        "standards",
+        "last_report"
+      ],
+      "rules": [
+        {
+          "id": "implemented_green",
+          "when": "テストが緑になる最小実装を行い、quickゲートが緑",
+          "next": "review",
+          "gates": "quick"
+        },
+        {
+          "id": "blocked",
+          "when": "実装を進められない(理由をレポートに)",
+          "next": "ABORT"
+        }
+      ]
+    },
+    {
+      "name": "review",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "quality-reviewer",
+      "knowledge": [
+        "sensor-gates"
+      ],
+      "instruction": "review-board",
+      "policies": [
+        "ai-antipattern",
+        "coding",
+        "testing",
+        "design-fidelity",
+        "secure-coding"
+      ],
+      "output_contract": "review-report",
+      "context": [
+        "spec",
+        "design",
+        "standards",
+        "last_report",
+        "open_findings"
+      ],
+      "rules": [
+        {
+          "id": "approve",
+          "when": "4観点(品質/AIアンチパターン/テスト妥当性/設計忠実性)すべてでblocker/majorのnew・persistsなし",
+          "next": "validation"
+        },
+        {
+          "id": "reject",
+          "when": "finding(根拠付き)が1件以上ある",
+          "next": "fix",
+          "requires_findings": true
+        }
+      ]
+    },
+    {
+      "name": "fix",
+      "kind": "agent",
+      "tier": "impl",
+      "persona": "coder",
+      "knowledge": [
+        "sensor-gates"
+      ],
+      "instruction": "fix",
+      "policies": [
+        "coding",
+        "secure-coding",
+        "testing",
+        "design-fidelity",
+        "scope"
+      ],
+      "output_contract": "fix-report",
+      "context": [
+        "spec",
+        "design",
+        "standards",
+        "last_report",
+        "open_findings"
+      ],
+      "rules": [
+        {
+          "id": "fixed",
+          "when": "open findingすべてに対処し、quickゲートが緑",
+          "next": "review",
+          "gates": "quick"
+        },
+        {
+          "id": "blocked",
+          "when": "findingに対処できない(理由をレポートに)",
+          "next": "escalation_summary"
+        }
+      ]
+    },
+    {
+      "name": "validation",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "supervisor",
+      "knowledge": [
+        "sensor-gates"
+      ],
+      "instruction": "validate",
+      "policies": [
+        "ai-antipattern"
+      ],
+      "output_contract": "validation-report",
+      "context": [
+        "spec",
+        "design",
+        "open_findings",
+        "journal_tail"
+      ],
+      "rules": [
+        {
+          "id": "approve",
+          "when": "受け入れ条件・gates full・記録の3点を自分で確認できた",
+          "next": "gate_feature",
+          "gates": "full"
+        },
+        {
+          "id": "reject",
+          "when": "受け入れ条件未達または記録不足(findingとして指摘)",
+          "next": "fix",
+          "requires_findings": true
+        }
+      ]
+    },
+    {
+      "name": "gate_feature",
+      "kind": "human",
+      "note": "validation-reportとdiffを確認し、スライスの受け入れを判定してください",
+      "rules": [
+        {
+          "id": "approve",
+          "when": "スライスを受け入れ",
+          "next": "COMPLETE"
+        },
+        {
+          "id": "reject",
+          "when": "差し戻し(--noteで理由)",
+          "next": "fix"
+        }
+      ]
+    },
+    {
+      "name": "escalation_summary",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "supervisor",
+      "knowledge": [
+        "loop-protocol"
+      ],
+      "instruction": "escalate-summarize",
+      "policies": [],
+      "output_contract": "escalation-report",
+      "context": [
+        "spec",
+        "open_findings",
+        "journal_tail"
+      ],
+      "rules": [
+        {
+          "id": "summarized",
+          "when": "停止理由と人間への選択肢を整理した",
+          "next": "ABORT"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{"ts":"2026-06-12T13:20:12.638Z","event":"submit","step":"inception","iteration":1,"decision":"brief_ready","summary":"shortlink(社内URL短縮API)のbrief・backlog・walking skeletonを定義した","report":".loop/reports/001-inception-i1.md","gates":[],"findings":[]}
+{"ts":"2026-06-12T13:20:12.658Z","event":"await_human","step":"gate_brief","note":"docs/product/brief.md を読み、製品定義とスライス分割を承認してください"}
+{"ts":"2026-06-12T13:20:12.677Z","event":"human_approve","step":"gate_brief","note":"example-run操作者として承認。仮定(認証なし・インメモリ)を含めて承認する"}
+{"ts":"2026-06-12T13:21:19.404Z","event":"submit","step":"foundation","iteration":1,"decision":"foundation_green","summary":"Node20依存ゼロの土台(walking skeleton・gates・AGENTS.md・CI・ADR)を構築、gates full緑","report":".loop/reports/002-foundation-i1.md","gates":["test:pass","syntax-check:pass"],"findings":[]}
+{"ts":"2026-06-12T13:21:19.428Z","event":"await_human","step":"gate_foundation","note":"土台(スタックADR・ハーネス・walking skeleton・gates.json)を確認してください"}
+{"ts":"2026-06-12T13:21:19.445Z","event":"human_approve","step":"gate_foundation","note":"example-run操作者: ADR・gates・skeleton確認。git省略はexample事情として了承"}
+{"ts":"2026-06-12T13:21:41.433Z","event":"submit","step":"select_slice","iteration":1,"decision":"spec_ready","summary":"S1-create-linkを選定し、境界値付き受け入れ条件7件を仕様化した","report":".loop/reports/003-select_slice-i1.md","gates":[],"findings":[]}
+{"ts":"2026-06-12T13:21:41.436Z","event":"subworkflow_enter","workflow":"feature-loop"}
+{"ts":"2026-06-12T13:22:13.684Z","event":"submit","step":"write_tests","iteration":1,"decision":"tests_red_ready","summary":"S1の受け入れ条件7件をテスト7件に翻訳。未実装(POST /links不在)により全件赤を確認","report":".loop/reports/004-write_tests-i1.md","gates":["tests-are-red:pass"],"findings":[]}
+{"ts":"2026-06-12T13:22:41.779Z","event":"submit","step":"implement","iteration":1,"decision":"implemented_green","summary":"linkStore(検証+発番+保持)とPOST /linksルートを実装、9テスト全緑","report":".loop/reports/005-implement-i1.md","gates":["test:pass"],"findings":[]}
+{"ts":"2026-06-12T13:23:28.775Z","event":"submit","step":"review","iteration":1,"decision":"reject","summary":"仕様外の16KBボディ上限が未テスト(major)+バイト数計上が文字数ベース(minor)の2件","report":".loop/reports/006-review-i1.md","gates":[],"findings":["F-001:new","F-002:new"]}
+{"ts":"2026-06-12T13:23:50.541Z","event":"submit","step":"fix","iteration":1,"decision":"fixed","summary":"F-002(バイト計上)を修正し、F-001(16KB上限)をテストで固定。10テスト全緑","report":".loop/reports/007-fix-i1.md","gates":["test:pass"],"findings":[]}
+{"ts":"2026-06-12T13:24:08.326Z","event":"submit","step":"review","iteration":2,"decision":"approve","summary":"F-001/F-002の解消を実物で確認。新規指摘なし","report":".loop/reports/008-review-i2.md","gates":[],"findings":["F-001:resolved","F-002:resolved"]}
+{"ts":"2026-06-12T13:24:36.710Z","event":"submit","step":"validation","iteration":1,"decision":"approve","summary":"AC7件すべてテストと突合一致、gate full緑、open findings 0、記録整合を確認","report":".loop/reports/009-validation-i1.md","gates":["test:pass","syntax-check:pass"],"findings":[]}
+{"ts":"2026-06-12T13:24:36.730Z","event":"await_human","step":"gate_feature","note":"validation-reportとdiffを確認し、スライスの受け入れを判定してください"}
+{"ts":"2026-06-12T13:24:36.749Z","event":"human_approve","step":"gate_feature","note":"example-run操作者: validation報告とdiff相当(レポート群)を確認。確認点1-3は了承、2はS2のspecで明記すること"}
+{"ts":"2026-06-12T13:24:36.751Z","event":"subworkflow_complete","resume":"greenfield"}

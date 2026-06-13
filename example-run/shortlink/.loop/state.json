@@ -1,0 +1,54 @@
+{
+  "workflow": "greenfield",
+  "step": "select_slice",
+  "status": "running",
+  "stepIterations": {
+    "inception": 1,
+    "gate_brief": 1,
+    "foundation": 1,
+    "gate_foundation": 1,
+    "select_slice": 2,
+    "write_tests": 1,
+    "implement": 1,
+    "review": 2,
+    "fix": 1,
+    "validation": 1,
+    "gate_feature": 1
+  },
+  "totalSubmits": 9,
+  "stack": [],
+  "vars": {
+    "slice": "S1-create-link"
+  },
+  "findings": {
+    "open": {},
+    "resolved": {
+      "F-001": {
+        "title": "MAX_BODY_BYTES(16KB)の拒否経路がどのテストにも固定されていない。仕様外の防御コードが未検証のまま出荷される(AI-2に片足。security-baselineの「サイズ上限」としては妥当なので、削除ではなくテストで固定すること)",
+        "severity": "major",
+        "evidence": "src/app.js:5,21-27",
+        "firstStep": "review",
+        "firstIteration": 1,
+        "persistCount": 0,
+        "resolvedAt": "2026-06-12T13:24:08.326Z",
+        "resolveEvidence": "tests/createLink.test.js:106-124"
+      },
+      "F-002": {
+        "title": "`raw.length` はUTF-16文字数でありバイト数ではない。マルチバイト入力では16KB「バイト」を超えても通過する。`Buffer.byteLength(raw)` で計上すべき(定数名とも不一致)",
+        "severity": "minor",
+        "evidence": "src/app.js:22",
+        "firstStep": "review",
+        "firstIteration": 1,
+        "persistCount": 0,
+        "resolvedAt": "2026-06-12T13:24:08.326Z",
+        "resolveEvidence": "src/app.js:22"
+      }
+    }
+  },
+  "cycles": {
+    "review>fix": 0
+  },
+  "pendingReport": ".loop/reports/010-select_slice-i2.md",
+  "awaitingNote": null,
+  "lastReportPath": ".loop/reports/009-validation-i1.md"
+}

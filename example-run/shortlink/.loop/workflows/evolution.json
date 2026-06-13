@@ -1,0 +1,63 @@
+{
+  "name": "evolution",
+  "description": "稼働中システムの継続開発: 変更要求の取り込み(影響分析・回帰リスク込み) → 人間承認 → feature-loop。greenfield完了後は `loopctl start evolution` で何度でも回す。別システム連携・機能追加・改修すべてこの形。",
+  "initial_step": "intake_change",
+  "steps": [
+    {
+      "name": "intake_change",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "architect",
+      "knowledge": ["evolution", "greenfield-harness"],
+      "instruction": "intake-change",
+      "policies": ["scope"],
+      "output_contract": "change-spec",
+      "context": ["brief", "backlog", "standards", "journal_tail"],
+      "rules": [
+        { "id": "spec_ready", "when": "変更仕様(受け入れ条件・影響分析・回帰リスク・対象外)を書いた(set_slice設定)", "next": "gate_change" },
+        { "id": "blocked", "when": "変更要求が曖昧で仕様化できない(質問をレポートに)", "next": "gate_change" }
+      ]
+    },
+    {
+      "name": "gate_change",
+      "kind": "human",
+      "note": "変更仕様(影響分析・回帰リスク含む)を確認し、着手を承認してください",
+      "rules": [
+        { "id": "approve", "when": "変更仕様を承認", "next": "feature" },
+        { "id": "reject", "when": "差し戻し(--noteで理由・追加情報)", "next": "intake_change" }
+      ]
+    },
+    {
+      "name": "feature",
+      "kind": "subworkflow",
+      "workflow": "feature-loop",
+      "rules": [
+        { "id": "complete", "next": "retro_light" },
+        { "id": "aborted", "next": "gate_escalation" }
+      ]
+    },
+    {
+      "name": "gate_escalation",
+      "kind": "human",
+      "note": "feature-loopがエスカレーションした。escalation-reportを確認し判断してください",
+      "rules": [
+        { "id": "approve", "when": "対処方針を決めて仕様化からやり直す", "next": "intake_change" },
+        { "id": "reject", "when": "この変更を中止する", "next": "ABORT" }
+      ]
+    },
+    {
+      "name": "retro_light",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "supervisor",
+      "knowledge": ["loop-protocol"],
+      "instruction": "retro",
+      "policies": [],
+      "output_contract": "retro-report",
+      "context": ["open_findings", "journal_tail"],
+      "rules": [
+        { "id": "done", "when": "このランの振り返りを記録した", "next": "COMPLETE" }
+      ]
+    }
+  ]
+}

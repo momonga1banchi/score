@@ -1,0 +1,11 @@
+{
+  "name": "shortlink",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "check": "node scripts/check-syntax.js"
+  }
+}

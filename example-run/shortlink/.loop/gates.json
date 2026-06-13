@@ -1,0 +1,26 @@
+{
+  "//": "quality gates。foundationステップでプロジェクト実態に合わせて整備する。コマンドはプロジェクトルートで実行される。",
+  "quick": [
+    {
+      "name": "test",
+      "cmd": "npm test"
+    }
+  ],
+  "full": [
+    {
+      "name": "test",
+      "cmd": "npm test"
+    },
+    {
+      "name": "syntax-check",
+      "cmd": "npm run check"
+    }
+  ],
+  "test_red": [
+    {
+      "name": "tests-are-red",
+      "cmd": "npm test",
+      "expect": "fail"
+    }
+  ]
+}

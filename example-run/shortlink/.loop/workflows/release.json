@@ -1,0 +1,69 @@
+{
+  "name": "release",
+  "description": "リリース準備と昇格の儀式: リリース計画(差分・マイグレーション・ロールバック) → staging昇格承認 → 検証 → production昇格承認 → 記録。実デプロイは人間/CI-CDが行い、SCOREは準備・検証・証跡を担う。",
+  "initial_step": "prepare_release",
+  "steps": [
+    {
+      "name": "prepare_release",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "architect",
+      "knowledge": ["environments-release"],
+      "instruction": "prepare-release",
+      "policies": ["scope"],
+      "output_contract": "release-plan",
+      "context": ["brief", "backlog", "journal_tail", "gates"],
+      "rules": [
+        { "id": "plan_ready", "when": "リリース計画(内容・影響・マイグレーション・ロールバック・検証手順)を書き、gates fullが緑", "next": "gate_staging", "gates": "full" },
+        { "id": "blocked", "when": "リリース可能な状態でない(理由をレポートに)", "next": "ABORT" }
+      ]
+    },
+    {
+      "name": "gate_staging",
+      "kind": "human",
+      "note": "リリース計画を確認し、stagingへの昇格(デプロイ実施)を承認してください。デプロイ完了後にapproveすること",
+      "rules": [
+        { "id": "approve", "when": "stagingデプロイ完了を確認した", "next": "verify_staging" },
+        { "id": "reject", "when": "計画を差し戻す(--noteで理由)", "next": "prepare_release" }
+      ]
+    },
+    {
+      "name": "verify_staging",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "supervisor",
+      "knowledge": ["environments-release"],
+      "instruction": "verify-release",
+      "policies": ["scope"],
+      "output_contract": "release-verification",
+      "context": ["gates", "last_report", "journal_tail"],
+      "rules": [
+        { "id": "verified", "when": "検証手順を実施・記録し、smokeゲート(定義時)が緑", "next": "gate_production", "gates": "smoke" },
+        { "id": "failed", "when": "検証で問題を検出した(findingとして記録)", "next": "prepare_release", "requires_findings": true }
+      ]
+    },
+    {
+      "name": "gate_production",
+      "kind": "human",
+      "note": "staging検証結果を確認し、productionへの昇格を承認してください。デプロイ完了後にapproveすること",
+      "rules": [
+        { "id": "approve", "when": "productionデプロイ完了を確認した", "next": "post_release" },
+        { "id": "reject", "when": "昇格を中止する(--noteで理由)", "next": "prepare_release" }
+      ]
+    },
+    {
+      "name": "post_release",
+      "kind": "agent",
+      "tier": "design",
+      "persona": "supervisor",
+      "knowledge": ["environments-release"],
+      "instruction": "retro",
+      "policies": [],
+      "output_contract": "retro-report",
+      "context": ["journal_tail"],
+      "rules": [
+        { "id": "done", "when": "リリース記録と振り返りを書いた", "next": "COMPLETE" }
+      ]
+    }
+  ]
+}

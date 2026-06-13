@@ -1,0 +1,215 @@
+{
+  "name": "greenfield",
+  "description": "ゼロからの自律ループ開発: inception(製品定義) → foundation(ハーネス先行の土台) → スライス選定 → feature-loop反復 → リリース判定 → 振り返り",
+  "initial_step": "inception",
+  "steps": [
+    {
+      "name": "inception",
+      "kind": "agent",
+      "persona": "product-shaper",
+      "knowledge": [
+        "greenfield-harness"
+      ],
+      "instruction": "inception",
+      "policies": [
+        "scope"
+      ],
+      "output_contract": "brief",
+      "context": [
+        "journal_tail"
+      ],
+      "rules": [
+        {
+          "id": "brief_ready",
+          "when": "brief(問題・ユーザー・成功条件・スライス分割・walking skeleton)が書けた",
+          "next": "gate_brief"
+        },
+        {
+          "id": "blocked",
+          "when": "依頼内容が不足していて製品定義が書けない(質問をレポートに列挙)",
+          "next": "gate_brief"
+        }
+      ],
+      "tier": "design"
+    },
+    {
+      "name": "gate_brief",
+      "kind": "human",
+      "note": "docs/product/brief.md を読み、製品定義とスライス分割を承認してください",
+      "rules": [
+        {
+          "id": "approve",
+          "when": "briefを承認",
+          "next": "foundation"
+        },
+        {
+          "id": "reject",
+          "when": "briefを差し戻し(--noteで理由)",
+          "next": "inception"
+        }
+      ]
+    },
+    {
+      "name": "foundation",
+      "kind": "agent",
+      "persona": "founding-engineer",
+      "knowledge": [
+        "greenfield-harness",
+        "sensor-gates"
+      ],
+      "instruction": "foundation-harness",
+      "policies": [
+        "coding",
+        "testing",
+        "security-baseline"
+      ],
+      "output_contract": "foundation-report",
+      "context": [
+        "brief",
+        "gates"
+      ],
+      "rules": [
+        {
+          "id": "foundation_green",
+          "when": "walking skeletonが動き、gates(quick/full/test_red)が定義され全緑",
+          "next": "gate_foundation",
+          "gates": "full"
+        },
+        {
+          "id": "blocked",
+          "when": "技術選定や環境の問題で土台を作れない",
+          "next": "ABORT"
+        }
+      ],
+      "tier": "design"
+    },
+    {
+      "name": "gate_foundation",
+      "kind": "human",
+      "note": "土台(スタックADR・ハーネス・walking skeleton・gates.json)を確認してください",
+      "rules": [
+        {
+          "id": "approve",
+          "when": "土台を承認",
+          "next": "select_slice"
+        },
+        {
+          "id": "reject",
+          "when": "土台を差し戻し",
+          "next": "foundation"
+        }
+      ]
+    },
+    {
+      "name": "select_slice",
+      "kind": "agent",
+      "persona": "planner",
+      "knowledge": [
+        "greenfield-harness"
+      ],
+      "instruction": "select-slice",
+      "policies": [
+        "scope"
+      ],
+      "output_contract": "slice-spec",
+      "context": [
+        "brief",
+        "backlog",
+        "open_findings",
+        "journal_tail",
+        "standards"
+      ],
+      "rules": [
+        {
+          "id": "spec_ready",
+          "when": "次のスライスを選び、受け入れ条件付きの仕様を書いた(set_sliceを設定)",
+          "next": "feature"
+        },
+        {
+          "id": "backlog_empty",
+          "when": "未実装スライスが残っていない",
+          "next": "gate_release"
+        },
+        {
+          "id": "blocked",
+          "when": "briefとbacklogの矛盾等で選定できない",
+          "next": "ABORT"
+        }
+      ],
+      "tier": "design"
+    },
+    {
+      "name": "feature",
+      "kind": "subworkflow",
+      "workflow": "feature-loop",
+      "rules": [
+        {
+          "id": "complete",
+          "next": "select_slice"
+        },
+        {
+          "id": "aborted",
+          "next": "gate_escalation"
+        }
+      ]
+    },
+    {
+      "name": "gate_escalation",
+      "kind": "human",
+      "note": "feature-loopがエスカレーションした。escalation-reportを確認し判断してください",
+      "rules": [
+        {
+          "id": "approve",
+          "when": "対処を確認し次のスライスへ進める",
+          "next": "select_slice"
+        },
+        {
+          "id": "reject",
+          "when": "開発を中断する",
+          "next": "ABORT"
+        }
+      ]
+    },
+    {
+      "name": "gate_release",
+      "kind": "human",
+      "note": "全スライス完了。リリース可否を判定してください",
+      "rules": [
+        {
+          "id": "approve",
+          "when": "リリースを承認し振り返りへ",
+          "next": "retro"
+        },
+        {
+          "id": "reject",
+          "when": "スライスを追加する(--noteに追加内容。backlog更新はselect_sliceが行う)",
+          "next": "select_slice"
+        }
+      ]
+    },
+    {
+      "name": "retro",
+      "kind": "agent",
+      "persona": "supervisor",
+      "knowledge": [
+        "loop-protocol"
+      ],
+      "instruction": "retro",
+      "policies": [],
+      "output_contract": "retro-report",
+      "context": [
+        "brief",
+        "open_findings",
+        "journal_tail"
+      ],
+      "rules": [
+        {
+          "id": "done",
+          "when": "振り返りを記録した",
+          "next": "COMPLETE"
+        }
+      ],
+      "tier": "design"
+    }
+  ]
+}
